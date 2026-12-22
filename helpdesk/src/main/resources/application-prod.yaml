@@ -9,3 +9,8 @@ spring:
       maximum-pool-size: 5
       minimum-idle: 1
       max-lifetime: 240000
+
+app:
+  demo:
+    # Set DEMO_ENABLED=false for a real installation.
+    enabled: ${DEMO_ENABLED:true}

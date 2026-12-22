@@ -52,6 +52,7 @@ class HelpdeskApplicationTests {
     void appStartsWithSeedData() {
         assertThat(categoryService.findActive()).isNotEmpty();
         assertThat(userRepository.existsByRole(Role.ADMIN)).isTrue();
+        assertThat(userRepository.existsByEmail("demo.agent@helpdesk.demo")).isTrue();
     }
 
     @Test

@@ -2,9 +2,15 @@
 
 A web application for managing IT support requests, with role-based access for employees, support agents and administrators.
 
+**Live demo:** https://helpdesk-xi-swart.vercel.app
+
+Choose **Open as an employee** or **Open as a support agent** on the sign-in page. No account is needed. The server sleeps when idle, so the first visit can take up to 30 seconds. API documentation is at [/swagger-ui.html](https://helpdesk-xi-swart.vercel.app/swagger-ui.html).
+
 **Server:** Java 21, Spring Boot 4, Spring Security, Spring Data JPA, MySQL 8, Flyway, JUnit 5, Mockito, OpenAPI
 
 **Client:** React 19, React Router, Vite
+
+**Hosting:** Docker container and static client on Vercel, with TiDB Cloud (MySQL-compatible) as the database
 
 ## Features
 
@@ -21,11 +27,11 @@ A web application for managing IT support requests, with role-based access for e
 - Request validation with consistent JSON errors (RFC 9457)
 - Versioned database migrations
 - Interactive API documentation
+- Automated tests on every push, and automatic deployment
 
 **Planned**
 
 - AI-suggested category, priority and reply, reviewed by an agent
-- Cloud deployment
 
 ## Architecture
 
@@ -96,6 +102,8 @@ The `local` profile is the default and is for development only. For any other en
 | `SPRING_PROFILES_ACTIVE` | `prod` |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Database connection |
 | `JWT_SECRET` | Token signing key, at least 32 characters |
+| `APP_ADMIN_EMAIL`, `APP_ADMIN_PASSWORD` | First administrator, created if none exists |
+| `DEMO_ENABLED` | `false` to leave out the demo accounts and sample tickets |
 
 ## Development note
 

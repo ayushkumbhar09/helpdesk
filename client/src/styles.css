@@ -138,6 +138,10 @@ dd { margin: 0 0 1rem; }
 .sign-in { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; }
 .sign-in-intro { display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; padding: 3rem; background: var(--pine); color: #fff; }
 .sign-in-intro h1 { max-width: 15ch; font-size: clamp(2rem, 4.2vw, 3.4rem); line-height: 1.1; text-wrap: pretty; }
+.demo { display: grid; gap: 0.9rem; }
+.demo-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.demo button { background: var(--cable); border-color: var(--cable); color: var(--ink); }
+.demo button:hover { background: #ffd651; }
 .sign-in-form { align-self: center; width: 100%; max-width: 27rem; margin: 0 auto; padding: 2rem; }
 .sign-in-form h2 { margin: 0; font-size: 1.6rem; }
 .sign-in-form .primary { width: 100%; margin: 1.5rem 0 1rem; }

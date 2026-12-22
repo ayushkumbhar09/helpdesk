@@ -1,7 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { ErrorMessage, Field } from '../components/Feedback.jsx';
+
+// Shared accounts for visitors. The server creates them, and the password is public on purpose.
+const DEMO_PASSWORD = 'demo-password';
+const DEMO_ACCOUNTS = [
+  { label: 'Open as an employee', email: 'demo.user@helpdesk.demo' },
+  { label: 'Open as a support agent', email: 'demo.agent@helpdesk.demo' },
+];
 
 export default function SignIn() {
   const { signIn } = useAuth();
@@ -9,20 +16,41 @@ export default function SignIn() {
   const [form, setForm] = useState({ fullName: '', email: '', password: '' });
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [slow, setSlow] = useState(false);
+
+  // The server sleeps when nobody uses it, so wake it while the visitor reads the page.
+  useEffect(() => {
+    api.categories().catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!busy) return undefined;
+    const timer = setTimeout(() => setSlow(true), 3000);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [busy]);
 
   const update = (event) => setForm({ ...form, [event.target.name]: event.target.value });
 
-  async function submit(event) {
-    event.preventDefault();
+  async function run(action) {
     setBusy(true);
     setError(null);
     try {
-      if (registering) await api.register(form);
-      await signIn({ email: form.email, password: form.password });
+      await action();
     } catch (caught) {
       setError(caught);
       setBusy(false);
     }
+  }
+
+  function submit(event) {
+    event.preventDefault();
+    run(async () => {
+      if (registering) await api.register(form);
+      await signIn({ email: form.email, password: form.password });
+    });
   }
 
   return (
@@ -30,6 +58,22 @@ export default function SignIn() {
       <section className="sign-in-intro">
         <p className="brand">Helpdesk</p>
         <h1>Something not working? Raise a ticket and follow it until it’s fixed.</h1>
+        <div className="demo">
+          <p>Just looking? Try the demo without an account.</p>
+          <div className="demo-actions">
+            {DEMO_ACCOUNTS.map(({ label, email }) => (
+              <button
+                key={email}
+                type="button"
+                disabled={busy}
+                onClick={() => run(() => signIn({ email, password: DEMO_PASSWORD }))}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {slow && <p role="status">The server is waking up. This can take up to 30 seconds.</p>}
+        </div>
       </section>
       <form className="sign-in-form" onSubmit={submit}>
         <h2>{registering ? 'Create your account' : 'Sign in'}</h2>

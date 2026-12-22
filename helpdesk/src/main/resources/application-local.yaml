@@ -9,3 +9,5 @@ app:
   admin:
     email: admin@helpdesk.local
     password: adminpassword
+  demo:
+    enabled: true
