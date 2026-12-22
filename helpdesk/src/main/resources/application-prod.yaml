@@ -1,0 +1,11 @@
+server:
+  # The app runs behind a proxy, so build links from the public address.
+  forward-headers-strategy: framework
+
+spring:
+  datasource:
+    hikari:
+      # Instances are small and short-lived, so keep few connections and refresh them often.
+      maximum-pool-size: 5
+      minimum-idle: 1
+      max-lifetime: 240000

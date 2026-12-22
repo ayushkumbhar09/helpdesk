@@ -1,0 +1,11 @@
+# Your own computer only. These values are public on GitHub, so never use them on a server.
+# The README shows how to create this database and user.
+DB_URL: jdbc:mysql://localhost:3306/helpdesk?allowPublicKeyRetrieval=true
+DB_USERNAME: helpdesk
+DB_PASSWORD: helpdesk_local
+JWT_SECRET: local-development-secret-do-not-deploy
+
+app:
+  admin:
+    email: admin@helpdesk.local
+    password: adminpassword

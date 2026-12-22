@@ -1,0 +1,11 @@
+.env
+.idea/
+.vscode/
+node_modules/
+dist/
+target/
+
+# Local notes and editor-generated files
+docs/PRACTICE.md
+AI_USAGE.md
+.github/modernize/

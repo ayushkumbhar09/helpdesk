@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: helpdesk
+  profiles:
+    # Used when no profile is chosen. Deployments set SPRING_PROFILES_ACTIVE=prod,
+    # so the local passwords in application-local.yaml are never loaded there.
+    default: local
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway owns the schema. Hibernate only checks that the entities match it.
+      ddl-auto: validate
+      naming:
+        # Use the names in @Table and @Column exactly as written.
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        type:
+          # Map Instant to MySQL DATETIME.
+          preferred_instant_jdbc_type: TIMESTAMP
+
+server:
+  port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    ttl: 30m

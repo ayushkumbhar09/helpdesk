@@ -1,0 +1,16 @@
+# Optional: use this instead of installing MySQL. Do not run both, they share port 3306.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: helpdesk
+      MYSQL_USER: helpdesk
+      MYSQL_PASSWORD: helpdesk_local
+      MYSQL_ROOT_PASSWORD: root_local
+    ports:
+      - "3306:3306"
+    volumes:
+      - helpdesk-data:/var/lib/mysql
+
+volumes:
+  helpdesk-data:
