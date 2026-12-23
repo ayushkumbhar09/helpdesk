@@ -62,6 +62,10 @@ public class User {
         role = newRole;
     }
 
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
     public Long getId() {
         return id;
     }

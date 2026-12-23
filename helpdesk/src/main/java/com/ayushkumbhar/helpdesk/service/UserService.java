@@ -51,6 +51,17 @@ public class UserService {
         return UserResponse.from(user);
     }
 
+    /** A deactivated user cannot sign in. Tickets and comments stay, because they are history. */
+    @Transactional
+    public UserResponse changeActive(Long userId, boolean active, Long currentAdminId) {
+        if (userId.equals(currentAdminId)) {
+            throw new ConflictException("You cannot deactivate your own account");
+        }
+        User user = getUser(userId);
+        user.setActive(active);
+        return UserResponse.from(user);
+    }
+
     private User getUser(Long id) {
         return userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("User", id));
     }

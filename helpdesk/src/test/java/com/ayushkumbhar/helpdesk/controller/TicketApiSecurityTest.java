@@ -13,6 +13,7 @@ import com.ayushkumbhar.helpdesk.config.SecurityConfig;
 import com.ayushkumbhar.helpdesk.entity.Role;
 import com.ayushkumbhar.helpdesk.security.CurrentUser;
 import com.ayushkumbhar.helpdesk.security.TokenService;
+import com.ayushkumbhar.helpdesk.service.AiSuggestionService;
 import com.ayushkumbhar.helpdesk.service.CommentService;
 import com.ayushkumbhar.helpdesk.service.DashboardService;
 import com.ayushkumbhar.helpdesk.service.TicketService;
@@ -27,7 +28,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest({TicketController.class, DashboardController.class})
+@WebMvcTest({TicketController.class, DashboardController.class, AiSuggestionController.class})
 @Import({SecurityConfig.class, TokenService.class})
 class TicketApiSecurityTest {
 
@@ -46,13 +47,17 @@ class TicketApiSecurityTest {
     @MockitoBean
     private DashboardService dashboardService;
 
+    @MockitoBean
+    private AiSuggestionService suggestionService;
+
     @Test
     void ticketsNeedALogin() throws Exception {
         mockMvc.perform(get("/api/v1/tickets")).andExpect(status().isUnauthorized());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/api/v1/tickets/1/history", "/api/v1/dashboard/summary"})
+    @ValueSource(strings = {"/api/v1/tickets/1/history", "/api/v1/tickets/1/ai-suggestions",
+            "/api/v1/dashboard/summary"})
     void staffPagesAreClosedToUsers(String path) throws Exception {
         mockMvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, bearer(Role.USER)))
                 .andExpect(status().isForbidden());
@@ -66,6 +71,16 @@ class TicketApiSecurityTest {
                         .contentType(MediaType.APPLICATION_JSON).content("""
                                 {"assigneeId": 7}"""))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void onlyStaffCanUseAiSuggestions() throws Exception {
+        mockMvc.perform(post("/api/v1/tickets/1/ai-suggestions").header(HttpHeaders.AUTHORIZATION, bearer(Role.USER)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/v1/ai-suggestions/1/reject").header(HttpHeaders.AUTHORIZATION, bearer(Role.USER)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/v1/tickets/1/ai-suggestions").header(HttpHeaders.AUTHORIZATION, bearer(Role.AGENT)))
+                .andExpect(status().isCreated());
     }
 
     @Test

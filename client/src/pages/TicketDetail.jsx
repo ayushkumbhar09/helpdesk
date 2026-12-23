@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
+import AiPanel from '../components/AiPanel.jsx';
 import { ErrorMessage, Field } from '../components/Feedback.jsx';
 import StatusTrack from '../components/StatusTrack.jsx';
 import { actionLabel, formatDate, PRIORITY, STATUS } from '../labels.js';
@@ -57,6 +58,15 @@ export default function TicketDetail() {
             <p className="message-head"><strong>{requester.fullName}</strong> raised this on {formatDate(ticket.data.createdAt)}</p>
             <p className="body-text">{description}</p>
           </section>
+          {isStaff && !finished && (
+            <AiPanel
+              ticketId={id}
+              onUsed={() => {
+                ticket.reload();
+                comments.reload();
+              }}
+            />
+          )}
           <h2>Conversation</h2>
           <ErrorMessage error={comments.error} onRetry={comments.reload} />
           {comments.data?.length === 0 && <p className="empty">No replies yet.</p>}

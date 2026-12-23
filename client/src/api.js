@@ -71,10 +71,12 @@ export const api = {
   users: (page) => request('GET', `/users${query({ page })}`),
   agents: () => request('GET', '/users/agents'),
   changeRole: (id, role) => request('PATCH', `/users/${id}/role`, { role }),
+  setUserActive: (id, active) => request('PATCH', `/users/${id}/active`, { active }),
 
   categories: () => request('GET', '/categories'),
+  allCategories: () => request('GET', '/categories/all'),
   addCategory: (category) => request('POST', '/categories', category),
-  hideCategory: (id) => request('PATCH', `/categories/${id}`, { active: false }),
+  setCategoryActive: (id, active) => request('PATCH', `/categories/${id}`, { active }),
 
   tickets: (filters) => request('GET', `/tickets${query(filters)}`),
   ticket: (id) => request('GET', `/tickets/${id}`),
@@ -85,6 +87,11 @@ export const api = {
   history: (id) => request('GET', `/tickets/${id}/history`),
   comments: (id) => request('GET', `/tickets/${id}/comments`),
   addComment: (id, comment) => request('POST', `/tickets/${id}/comments`, comment),
+
+  aiStatus: (ticketId) => request('GET', `/tickets/${ticketId}/ai-suggestions`),
+  suggest: (ticketId) => request('POST', `/tickets/${ticketId}/ai-suggestions`),
+  acceptSuggestion: (id, values) => request('POST', `/ai-suggestions/${id}/accept`, values),
+  rejectSuggestion: (id) => request('POST', `/ai-suggestions/${id}/reject`),
 
   dashboard: () => request('GET', '/dashboard/summary'),
 };

@@ -1,5 +1,6 @@
 package com.ayushkumbhar.helpdesk.controller;
 
+import com.ayushkumbhar.helpdesk.dto.ChangeActiveRequest;
 import com.ayushkumbhar.helpdesk.dto.ChangeRoleRequest;
 import com.ayushkumbhar.helpdesk.dto.PageResponse;
 import com.ayushkumbhar.helpdesk.dto.PersonResponse;
@@ -50,6 +51,12 @@ public class UserController {
     public UserResponse changeRole(@PathVariable Long id, @Valid @RequestBody ChangeRoleRequest request,
                                    @AuthenticationPrincipal Jwt jwt) {
         return userService.changeRole(id, request.role(), currentUserId(jwt));
+    }
+
+    @PatchMapping("/{id}/active")
+    public UserResponse changeActive(@PathVariable Long id, @Valid @RequestBody ChangeActiveRequest request,
+                                     @AuthenticationPrincipal Jwt jwt) {
+        return userService.changeActive(id, request.active(), currentUserId(jwt));
     }
 
     private static Long currentUserId(Jwt jwt) {

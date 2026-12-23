@@ -1,8 +1,6 @@
 # Helpdesk: technical design
 
-Employees raise IT tickets. Agents work on them. An AI model will suggest a category, a priority and a draft reply, and an agent decides whether to use them.
-
-This document covers the full design. The API table shows what is available today and what is planned.
+Employees raise IT tickets. Agents work on them. An AI model suggests a category, a priority and a draft reply, and an agent decides whether to use them.
 
 ## Roles
 
@@ -41,7 +39,9 @@ MySQL
 
 The client keeps the token in `sessionStorage`, so it ends with the browser tab. A script injected into the page could read it, which is why the client never renders user text as HTML.
 
-**Known limits:** a role change takes effect at the next login, because the role is inside the token. There is no refresh token and no limit on login attempts yet.
+**Known limits:** a role change takes effect at the next login, because the role is inside the token. There is no refresh token.
+
+**Password guessing:** five failed sign-ins for one email from one address block that pair for 15 minutes. The address is part of the key, so a stranger cannot lock the owner out. The counts are in memory, so each running instance keeps its own. A shared store such as Redis would fix that.
 
 ## Database
 
@@ -70,6 +70,22 @@ Table names use PascalCase and column names use snake_case.
 | Separate `TicketStatusHistory` table | Gives an audit trail and lets us measure resolution time. |
 | AI output is stored apart from the ticket | The model never changes a ticket directly, and we can measure how often agents accept it. |
 
+## AI suggestions
+
+1. An agent asks for a suggestion. The server sends the ticket's title and description to the model, but never names or email addresses.
+2. A JSON schema limits the answer to our own categories and priorities. Any other answer is refused.
+3. The suggestion is stored as `PENDING`, and the ticket does not change.
+4. The agent uses it, edits it or dismisses it. Only then are the category, priority and reply applied.
+
+| Risk | What the design does |
+|---|---|
+| The model is wrong | An agent decides every time, and the dashboard shows how often suggestions are used |
+| A ticket contains instructions for the model | The prompt treats the ticket as information only, the answer can hold just three fields, and a person reviews it |
+| The provider is slow or down | Timeouts, a clear message, and no database connection held while waiting |
+| Public visitors use up the quota | A daily limit, and a waiting suggestion is reused |
+
+On a free plan, the provider may use what it receives to improve its models, so the demo should hold no real personal data.
+
 ## Ticket lifecycle
 
 ```mermaid
@@ -93,26 +109,30 @@ Any other move returns `409 Conflict`.
 
 All paths start with `/api/v1`. Errors use the RFC 9457 `ProblemDetail` JSON format.
 
-| Method and path | Who | Purpose | Status |
-|---|---|---|---|
-| GET `/categories` | Anyone | List active categories | Available |
-| GET `/categories/{id}` | Anyone | One category | Available |
-| POST `/auth/register` | Anyone | Create a USER account | Available |
-| POST `/auth/login` | Anyone | Get a JWT | Available |
-| GET `/users/me` | Signed in | Current user | Available |
-| GET `/users/agents` | AGENT, ADMIN | People a ticket can be assigned to | Available |
-| GET `/users` | ADMIN | List users | Available |
-| PATCH `/users/{id}/role` | ADMIN | Change a role | Available |
-| POST `/categories` | ADMIN | Add a category | Available |
-| PATCH `/categories/{id}` | ADMIN | Rename or deactivate | Available |
-| POST `/tickets` | Signed in | Raise a ticket | Available |
-| GET `/tickets?status=&priority=&page=` | Signed in | Paged list, limited by role | Available |
-| GET `/tickets/{id}` | Owner, AGENT, ADMIN | Ticket detail | Available |
-| PATCH `/tickets/{id}/status` | AGENT, ADMIN (owner may cancel) | Move through the lifecycle | Available |
-| PATCH `/tickets/{id}/assignee` | AGENT, ADMIN | Assign | Available |
-| GET, POST `/tickets/{id}/comments` | Owner, AGENT, ADMIN | Conversation | Available |
-| PATCH `/tickets/{id}/priority` | AGENT, ADMIN | Change the priority | Available |
-| GET `/tickets/{id}/history` | AGENT, ADMIN | Status audit trail | Available |
-| GET `/dashboard/summary` | AGENT, ADMIN | Counts and average resolution time | Available |
-| POST `/tickets/{id}/ai-suggestions` | AGENT, ADMIN | Ask the model | Planned |
-| PATCH `/ai-suggestions/{id}` | AGENT, ADMIN | Accept, edit or reject | Planned |
+| Method and path | Who | Purpose |
+|---|---|---|
+| GET `/categories` | Anyone | List active categories |
+| GET `/categories/{id}` | Anyone | One category |
+| POST `/auth/register` | Anyone | Create a USER account |
+| POST `/auth/login` | Anyone | Get a JWT |
+| GET `/users/me` | Signed in | Current user |
+| GET `/users/agents` | AGENT, ADMIN | People a ticket can be assigned to |
+| GET `/users` | ADMIN | List users |
+| PATCH `/users/{id}/role` | ADMIN | Change a role |
+| PATCH `/users/{id}/active` | ADMIN | Deactivate or activate an account |
+| GET `/categories/all` | ADMIN | All categories, hidden ones included |
+| POST `/categories` | ADMIN | Add a category |
+| PATCH `/categories/{id}` | ADMIN | Rename or deactivate |
+| POST `/tickets` | Signed in | Raise a ticket |
+| GET `/tickets?status=&priority=&page=` | Signed in | Paged list, limited by role |
+| GET `/tickets/{id}` | Owner, AGENT, ADMIN | Ticket detail |
+| PATCH `/tickets/{id}/status` | AGENT, ADMIN (owner may cancel) | Move through the lifecycle |
+| PATCH `/tickets/{id}/assignee` | AGENT, ADMIN | Assign |
+| GET, POST `/tickets/{id}/comments` | Owner, AGENT, ADMIN | Conversation |
+| PATCH `/tickets/{id}/priority` | AGENT, ADMIN | Change the priority |
+| GET `/tickets/{id}/history` | AGENT, ADMIN | Status audit trail |
+| GET `/dashboard/summary` | AGENT, ADMIN | Counts and average resolution time |
+| GET `/tickets/{id}/ai-suggestions` | AGENT, ADMIN | Is AI on, and is a suggestion waiting? |
+| POST `/tickets/{id}/ai-suggestions` | AGENT, ADMIN | Ask the model |
+| POST `/ai-suggestions/{id}/accept` | AGENT, ADMIN | Apply it, with or without changes |
+| POST `/ai-suggestions/{id}/reject` | AGENT, ADMIN | Dismiss it |

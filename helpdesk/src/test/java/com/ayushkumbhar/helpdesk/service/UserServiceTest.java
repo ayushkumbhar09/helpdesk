@@ -27,6 +27,15 @@ class UserServiceTest {
     }
 
     @Test
+    void adminCanDeactivateOthersButNotThemselves() {
+        User user = new User("Asha", "asha@example.com", "hash", Role.USER, Instant.now());
+        when(userRepository.findById(2L)).thenReturn(Optional.of(user));
+
+        assertThat(userService.changeActive(2L, false, 1L).active()).isFalse();
+        assertThatThrownBy(() -> userService.changeActive(1L, false, 1L)).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
     void adminCannotChangeOwnRole() {
         assertThatThrownBy(() -> userService.changeRole(1L, Role.USER, 1L))
                 .isInstanceOf(ConflictException.class);

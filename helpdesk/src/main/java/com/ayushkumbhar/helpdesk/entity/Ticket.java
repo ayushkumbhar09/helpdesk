@@ -103,6 +103,11 @@ public class Ticket {
         updatedAt = now;
     }
 
+    public void changeCategory(Category newCategory, Instant now) {
+        category = newCategory;
+        updatedAt = now;
+    }
+
     public void changePriority(Priority newPriority, Instant now) {
         priority = newPriority;
         updatedAt = now;

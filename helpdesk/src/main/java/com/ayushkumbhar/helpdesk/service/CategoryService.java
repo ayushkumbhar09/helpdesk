@@ -27,6 +27,13 @@ public class CategoryService {
                 .toList();
     }
 
+    /** Hidden categories included, for the admin page. */
+    public List<CategoryResponse> findAll() {
+        return categoryRepository.findAllByOrderByNameAsc().stream()
+                .map(CategoryResponse::from)
+                .toList();
+    }
+
     public CategoryResponse findById(Long id) {
         return CategoryResponse.from(getCategory(id));
     }

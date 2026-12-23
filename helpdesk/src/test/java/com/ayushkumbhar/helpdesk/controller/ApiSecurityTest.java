@@ -61,6 +61,15 @@ class ApiSecurityTest {
     }
 
     @Test
+    void hiddenCategoriesAreForAdmins() throws Exception {
+        mockMvc.perform(get("/api/v1/categories/all")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/categories/all").header(HttpHeaders.AUTHORIZATION, bearer(Role.AGENT)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/categories/all").header(HttpHeaders.AUTHORIZATION, bearer(Role.ADMIN)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void unknownCategoryReturns404() throws Exception {
         when(categoryService.findById(99L)).thenThrow(new ResourceNotFoundException("Category", 99L));
 
@@ -116,7 +125,7 @@ class ApiSecurityTest {
 
     @Test
     void failedLoginReturns401() throws Exception {
-        when(authService.login(any())).thenThrow(new InvalidCredentialsException());
+        when(authService.login(any(), any())).thenThrow(new InvalidCredentialsException());
 
         mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content("""
                         {"email": "asha@example.com", "password": "wrong-password"}"""))

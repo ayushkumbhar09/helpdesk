@@ -16,6 +16,8 @@ import com.ayushkumbhar.helpdesk.entity.User;
 import com.ayushkumbhar.helpdesk.exception.ConflictException;
 import com.ayushkumbhar.helpdesk.exception.InvalidCredentialsException;
 import com.ayushkumbhar.helpdesk.repository.UserRepository;
+import com.ayushkumbhar.helpdesk.exception.TooManyRequestsException;
+import com.ayushkumbhar.helpdesk.security.LoginAttemptLimiter;
 import com.ayushkumbhar.helpdesk.security.TokenService;
 import java.time.Instant;
 import java.util.Optional;
@@ -31,7 +33,8 @@ class AuthServiceTest {
     private final UserRepository userRepository = mock(UserRepository.class);
     private final TokenService tokenService = mock(TokenService.class);
     private final PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
-    private final AuthService authService = new AuthService(userRepository, encoder, tokenService);
+    private final AuthService authService = new AuthService(
+            userRepository, encoder, tokenService, new LoginAttemptLimiter());
 
     @Test
     void registerNormalizesEmailHashesPasswordAndCreatesPlainUser() {
@@ -62,17 +65,32 @@ class AuthServiceTest {
         when(userRepository.findByEmail("asha@example.com")).thenReturn(Optional.of(user()));
         when(tokenService.createToken(any(), any())).thenReturn(token);
 
-        assertThat(authService.login(new LoginRequest("ASHA@example.com", PASSWORD))).isSameAs(token);
+        assertThat(authService.login(new LoginRequest("ASHA@example.com", PASSWORD), "10.0.0.1")).isSameAs(token);
     }
 
     @Test
     void wrongPasswordAndUnknownEmailFailTheSameWay() {
         when(userRepository.findByEmail("asha@example.com")).thenReturn(Optional.of(user()));
 
-        assertThatThrownBy(() -> authService.login(new LoginRequest("asha@example.com", "wrong-password")))
+        assertThatThrownBy(() -> authService.login(new LoginRequest("asha@example.com", "wrong-password"), "10.0.0.1"))
                 .isInstanceOf(InvalidCredentialsException.class);
-        assertThatThrownBy(() -> authService.login(new LoginRequest("nobody@example.com", PASSWORD)))
+        assertThatThrownBy(() -> authService.login(new LoginRequest("nobody@example.com", PASSWORD), "10.0.0.1"))
                 .isInstanceOf(InvalidCredentialsException.class);
+    }
+
+    @Test
+    void repeatedFailuresBlockThatAddressOnly() {
+        when(userRepository.findByEmail("asha@example.com")).thenReturn(Optional.of(user()));
+        when(tokenService.createToken(any(), any())).thenReturn(new TokenResponse("abc", "Bearer", 1800));
+        LoginRequest wrong = new LoginRequest("asha@example.com", "wrong-password");
+        for (int attempt = 0; attempt < 5; attempt++) {
+            assertThatThrownBy(() -> authService.login(wrong, "10.0.0.1"))
+                    .isInstanceOf(InvalidCredentialsException.class);
+        }
+
+        LoginRequest right = new LoginRequest("asha@example.com", PASSWORD);
+        assertThatThrownBy(() -> authService.login(right, "10.0.0.1")).isInstanceOf(TooManyRequestsException.class);
+        assertThat(authService.login(right, "10.0.0.2").accessToken()).isEqualTo("abc");
     }
 
     private User user() {

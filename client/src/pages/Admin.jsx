@@ -21,10 +21,10 @@ function Users() {
   const { data, error, reload } = useLoad(() => api.users(page), [page]);
   const [changeError, setChangeError] = useState(null);
 
-  async function changeRole(id, role) {
+  async function change(action) {
     setChangeError(null);
     try {
-      await api.changeRole(id, role);
+      await action();
     } catch (caught) {
       setChangeError(caught);
     }
@@ -34,13 +34,13 @@ function Users() {
   return (
     <section>
       <h2>People</h2>
-      <p className="hint">A new role takes effect the next time the person signs in.</p>
+      <p className="hint">A new role takes effect the next time the person signs in. A deactivated person cannot sign in, and their tickets stay.</p>
       <ErrorMessage error={error} onRetry={reload} />
       <ErrorMessage error={changeError} />
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th></tr>
+            <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Account</th></tr>
           </thead>
           <tbody>
             {data?.items.map((person) => (
@@ -52,10 +52,26 @@ function Users() {
                     aria-label={`Role for ${person.fullName}`}
                     value={person.role}
                     disabled={person.id === me.id}
-                    onChange={(event) => changeRole(person.id, event.target.value)}
+                    onChange={(event) => change(() => api.changeRole(person.id, event.target.value))}
                   >
                     {Object.entries(ROLE).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
+                </td>
+                <td>
+                  {person.active ? 'Active' : 'Deactivated'}
+                  {person.id !== me.id && (
+                    <>
+                      {' '}
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() => change(() => api.setUserActive(person.id, !person.active))}
+                      >
+                        {person.active ? 'Deactivate' : 'Activate'}
+                        <span className="sr-only"> {person.fullName}</span>
+                      </button>
+                    </>
+                  )}
                 </td>
               </tr>
             ))}
@@ -68,7 +84,7 @@ function Users() {
 }
 
 function Categories() {
-  const { data, error, reload } = useLoad(api.categories);
+  const { data, error, reload } = useLoad(api.allCategories);
   const [form, setForm] = useState({ name: '', description: '' });
   const [formError, setFormError] = useState(null);
 
@@ -94,11 +110,12 @@ function Categories() {
   return (
     <section>
       <h2>Categories</h2>
+      <p className="hint">A hidden category cannot be chosen for new tickets. Old tickets keep it.</p>
       <ErrorMessage error={error} onRetry={reload} />
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th scope="col">Name</th><th scope="col">Used for</th><th scope="col"><span className="sr-only">Action</span></th></tr>
+            <tr><th scope="col">Name</th><th scope="col">Used for</th><th scope="col">On the form</th></tr>
           </thead>
           <tbody>
             {data?.map((category) => (
@@ -106,8 +123,13 @@ function Categories() {
                 <td>{category.name}</td>
                 <td>{category.description}</td>
                 <td>
-                  <button type="button" className="link" onClick={() => run(() => api.hideCategory(category.id))}>
-                    Hide<span className="sr-only"> {category.name}</span>
+                  {category.active ? 'Shown' : 'Hidden'}{' '}
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => run(() => api.setCategoryActive(category.id, !category.active))}
+                  >
+                    {category.active ? 'Hide' : 'Show'}<span className="sr-only"> {category.name}</span>
                   </button>
                 </td>
               </tr>

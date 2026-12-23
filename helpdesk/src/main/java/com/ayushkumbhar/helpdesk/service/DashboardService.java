@@ -1,7 +1,9 @@
 package com.ayushkumbhar.helpdesk.service;
 
 import com.ayushkumbhar.helpdesk.dto.DashboardResponse;
+import com.ayushkumbhar.helpdesk.entity.ReviewStatus;
 import com.ayushkumbhar.helpdesk.entity.TicketStatus;
+import com.ayushkumbhar.helpdesk.repository.AiSuggestionRepository;
 import com.ayushkumbhar.helpdesk.repository.TicketRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -20,9 +22,11 @@ public class DashboardService {
     private static final BigDecimal MINUTES_PER_HOUR = BigDecimal.valueOf(60);
 
     private final TicketRepository ticketRepository;
+    private final AiSuggestionRepository suggestionRepository;
 
-    public DashboardService(TicketRepository ticketRepository) {
+    public DashboardService(TicketRepository ticketRepository, AiSuggestionRepository suggestionRepository) {
         this.ticketRepository = ticketRepository;
+        this.suggestionRepository = suggestionRepository;
     }
 
     public DashboardResponse summary() {
@@ -34,6 +38,9 @@ public class DashboardService {
 
         BigDecimal minutes = ticketRepository.averageResolutionMinutes();
         BigDecimal hours = minutes == null ? null : minutes.divide(MINUTES_PER_HOUR, 1, RoundingMode.HALF_UP);
-        return new DashboardResponse(byStatus, ticketRepository.countByAssigneeIsNullAndStatusIn(ACTIVE), hours);
+        long aiUsed = suggestionRepository.countByReviewStatusIn(List.of(ReviewStatus.ACCEPTED, ReviewStatus.EDITED));
+        long aiRejected = suggestionRepository.countByReviewStatusIn(List.of(ReviewStatus.REJECTED));
+        return new DashboardResponse(byStatus, ticketRepository.countByAssigneeIsNullAndStatusIn(ACTIVE), hours,
+                aiUsed + aiRejected, aiUsed);
     }
 }

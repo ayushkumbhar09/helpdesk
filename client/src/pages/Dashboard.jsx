@@ -17,7 +17,7 @@ export default function Dashboard() {
 
   const counts = Object.entries(data.ticketsByStatus);
   const highest = Math.max(1, ...counts.map(([, count]) => count));
-  const { unassignedActive, averageResolutionHours } = data;
+  const { unassignedActive, averageResolutionHours, aiReviewed, aiUsed } = data;
 
   return (
     <>
@@ -28,6 +28,7 @@ export default function Dashboard() {
           : `${unassignedActive} active ${unassignedActive === 1 ? 'ticket has' : 'tickets have'} nobody assigned.`}
         {' '}
         {describeResolutionTime(averageResolutionHours)}
+        {aiReviewed > 0 && ` Agents used ${aiUsed} of ${aiReviewed} AI ${aiReviewed === 1 ? 'suggestion' : 'suggestions'}.`}
       </p>
       <h2>Tickets by status</h2>
       <table className="bars">

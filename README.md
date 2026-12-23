@@ -14,24 +14,20 @@ Choose **Open as an employee** or **Open as a support agent** on the sign-in pag
 
 ## Features
 
-**Available**
-
 - Registration and login with JWT, and BCrypt password hashing
 - Three roles: user, agent and administrator
 - Category management
 - Ticket lifecycle with enforced status rules, assignment, priorities and audit history
 - Comments, with internal notes that only agents can see
 - Agent dashboard: tickets by status, unassigned work and average resolution time
-- User list and role management for administrators
+- AI suggestions: a category, priority and draft reply that an agent accepts, edits or dismisses
+- User management for administrators: roles and account deactivation
+- A limit on failed sign-ins
 - Responsive React client
 - Request validation with consistent JSON errors (RFC 9457)
 - Versioned database migrations
 - Interactive API documentation
 - Automated tests on every push, and automatic deployment
-
-**Planned**
-
-- AI-suggested category, priority and reply, reviewed by an agent
 
 ## Architecture
 
@@ -93,6 +89,11 @@ cd helpdesk
 
 The full application test needs MySQL and runs when `DB_INTEGRATION=true` is set.
 
+```bash
+cd client
+npm test
+```
+
 ## Configuration
 
 The `local` profile is the default and is for development only. For any other environment, set:
@@ -103,6 +104,9 @@ The `local` profile is the default and is for development only. For any other en
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Database connection |
 | `JWT_SECRET` | Token signing key, at least 32 characters |
 | `APP_ADMIN_EMAIL`, `APP_ADMIN_PASSWORD` | First administrator, created if none exists |
+| `AI_API_KEY` | Key for the AI provider. Without it, AI suggestions are switched off |
+| `AI_BASE_URL`, `AI_MODEL` | Any provider with an OpenAI-compatible chat API. Default: Google Gemini |
+| `AI_DAILY_LIMIT` | AI suggestions allowed in 24 hours. Default: 100 |
 | `DEMO_ENABLED` | `false` to leave out the demo accounts and sample tickets |
 
 ## Development note

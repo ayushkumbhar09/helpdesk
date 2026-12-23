@@ -31,6 +31,11 @@ public class CategoryController {
         return categoryService.findActive();
     }
 
+    @GetMapping("/all")
+    public List<CategoryResponse> findAll() {
+        return categoryService.findAll();
+    }
+
     @GetMapping("/{id}")
     public CategoryResponse findById(@PathVariable Long id) {
         return categoryService.findById(id);

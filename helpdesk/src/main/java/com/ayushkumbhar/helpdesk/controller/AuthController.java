@@ -5,6 +5,7 @@ import com.ayushkumbhar.helpdesk.dto.RegisterRequest;
 import com.ayushkumbhar.helpdesk.dto.TokenResponse;
 import com.ayushkumbhar.helpdesk.dto.UserResponse;
 import com.ayushkumbhar.helpdesk.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,7 +31,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public TokenResponse login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request);
+    public TokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+        return authService.login(request, httpRequest.getRemoteAddr());
     }
 }

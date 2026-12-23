@@ -36,6 +36,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
+                        .requestMatchers("/api/v1/categories/all").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/categories/**").permitAll()
                         .requestMatchers("/actuator/health", "/error").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
@@ -44,7 +45,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/users/agents").hasAnyRole("AGENT", "ADMIN")
                         .requestMatchers("/api/v1/users/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/tickets/*/assignee", "/api/v1/tickets/*/priority",
-                                "/api/v1/tickets/*/history", "/api/v1/dashboard/**").hasAnyRole("AGENT", "ADMIN")
+                                "/api/v1/tickets/*/history", "/api/v1/tickets/*/ai-suggestions",
+                                "/api/v1/ai-suggestions/**", "/api/v1/dashboard/**").hasAnyRole("AGENT", "ADMIN")
                         // Who may see or change a single ticket is decided in the service layer.
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
