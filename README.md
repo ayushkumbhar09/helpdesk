@@ -19,7 +19,7 @@ Choose **Open as an employee** or **Open as a support agent** on the sign-in pag
 - Category management
 - Ticket lifecycle with enforced status rules, assignment, priorities and audit history
 - Comments, with internal notes that only agents can see
-- Agent dashboard: tickets by status, unassigned work and average resolution time
+- Agent dashboard: tickets by status, priority and category, unassigned work and average resolution time
 - AI suggestions: a category, priority and draft reply that an agent accepts, edits or dismisses
 - User management for administrators: roles and account deactivation
 - A limit on failed sign-ins

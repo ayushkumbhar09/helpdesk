@@ -123,6 +123,8 @@ class HelpdeskApplicationTests {
         assertThat(commentService.findAll(ticketId, user)).hasSize(1);
         assertThat(suggestionService.findStatus(ticketId, agent).pending()).isNull();
         assertThat(dashboardService.summary().aiUsed()).isEqualTo(usedBefore + 1);
+        assertThat(dashboardService.summary().activeByPriority().get(Priority.HIGH)).isPositive();
+        assertThat(dashboardService.summary().activeByCategory()).isNotEmpty();
     }
 
     private CurrentUser signUp(String name, Role role) {

@@ -1,6 +1,7 @@
 package com.ayushkumbhar.helpdesk.service;
 
 import com.ayushkumbhar.helpdesk.dto.DashboardResponse;
+import com.ayushkumbhar.helpdesk.entity.Priority;
 import com.ayushkumbhar.helpdesk.entity.ReviewStatus;
 import com.ayushkumbhar.helpdesk.entity.TicketStatus;
 import com.ayushkumbhar.helpdesk.repository.AiSuggestionRepository;
@@ -36,11 +37,20 @@ public class DashboardService {
         }
         ticketRepository.countByStatus().forEach(row -> byStatus.put(row.getStatus(), row.getTotal()));
 
+        Map<Priority, Long> byPriority = new EnumMap<>(Priority.class);
+        for (Priority priority : Priority.values()) {
+            byPriority.put(priority, 0L);
+        }
+        ticketRepository.countByPriority(ACTIVE).forEach(row -> byPriority.put(row.getPriority(), row.getTotal()));
+        List<DashboardResponse.CategoryTotal> byCategory = ticketRepository.countByCategory(ACTIVE).stream()
+                .map(row -> new DashboardResponse.CategoryTotal(row.getCategory(), row.getTotal()))
+                .toList();
+
         BigDecimal minutes = ticketRepository.averageResolutionMinutes();
         BigDecimal hours = minutes == null ? null : minutes.divide(MINUTES_PER_HOUR, 1, RoundingMode.HALF_UP);
         long aiUsed = suggestionRepository.countByReviewStatusIn(List.of(ReviewStatus.ACCEPTED, ReviewStatus.EDITED));
         long aiRejected = suggestionRepository.countByReviewStatusIn(List.of(ReviewStatus.REJECTED));
-        return new DashboardResponse(byStatus, ticketRepository.countByAssigneeIsNullAndStatusIn(ACTIVE), hours,
-                aiUsed + aiRejected, aiUsed);
+        return new DashboardResponse(byStatus, byPriority, byCategory,
+                ticketRepository.countByAssigneeIsNullAndStatusIn(ACTIVE), hours, aiUsed + aiRejected, aiUsed);
     }
 }

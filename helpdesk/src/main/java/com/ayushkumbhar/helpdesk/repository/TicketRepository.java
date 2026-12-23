@@ -33,6 +33,18 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     @Query("select t.status as status, count(t) as total from Ticket t group by t.status")
     List<StatusCount> countByStatus();
 
+    @Query("select t.priority as priority, count(t) as total from Ticket t where t.status in :statuses group by t.priority")
+    List<PriorityCount> countByPriority(@Param("statuses") Collection<TicketStatus> statuses);
+
+    @Query("""
+            select c.name as category, count(t) as total
+            from Ticket t join t.category c
+            where t.status in :statuses
+            group by c.name
+            order by count(t) desc, c.name
+            """)
+    List<CategoryCount> countByCategory(@Param("statuses") Collection<TicketStatus> statuses);
+
     long countByAssigneeIsNullAndStatusIn(Collection<TicketStatus> statuses);
 
     /** Null when no ticket has been resolved yet. */
@@ -46,6 +58,20 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     interface StatusCount {
 
         TicketStatus getStatus();
+
+        long getTotal();
+    }
+
+    interface PriorityCount {
+
+        Priority getPriority();
+
+        long getTotal();
+    }
+
+    interface CategoryCount {
+
+        String getCategory();
 
         long getTotal();
     }

@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { ErrorMessage, Field } from '../components/Feedback.jsx';
+import StatusTrack from '../components/StatusTrack.jsx';
 
 // Shared accounts for visitors. The server creates them, and the password is public on purpose.
 const DEMO_PASSWORD = 'demo-password';
 const DEMO_ACCOUNTS = [
-  { label: 'Open as an employee', email: 'demo.user@helpdesk.demo' },
-  { label: 'Open as a support agent', email: 'demo.agent@helpdesk.demo' },
+  { label: 'Open as a support agent', about: 'Every ticket, AI suggestions and the dashboard', email: 'demo.agent@helpdesk.demo' },
+  { label: 'Open as an employee', about: 'Raise a ticket and follow it', email: 'demo.user@helpdesk.demo' },
 ];
 
 export default function SignIn() {
@@ -57,18 +58,29 @@ export default function SignIn() {
     <div className="sign-in">
       <section className="sign-in-intro">
         <p className="brand">Helpdesk</p>
-        <h1>Something not working? Raise a ticket and follow it until it’s fixed.</h1>
+        <div>
+          <h1>Raise a ticket and follow it until it’s fixed.</h1>
+          <div className="stub sample" aria-hidden="true">
+            <p className="stub-number"><span>Ticket</span><strong>#4</strong></p>
+            <div className="stub-body">
+              <p className="sample-title">VPN disconnects every few minutes</p>
+              <StatusTrack status="IN_PROGRESS" />
+              <p className="sample-ai"><strong>AI suggests</strong> Network, high priority, and a reply to check</p>
+            </div>
+          </div>
+        </div>
         <div className="demo">
           <p>Just looking? Try the demo without an account.</p>
           <div className="demo-actions">
-            {DEMO_ACCOUNTS.map(({ label, email }) => (
+            {DEMO_ACCOUNTS.map(({ label, about, email }) => (
               <button
                 key={email}
                 type="button"
                 disabled={busy}
                 onClick={() => run(() => signIn({ email, password: DEMO_PASSWORD }))}
               >
-                {label}
+                <strong>{label}</strong>
+                <span>{about}</span>
               </button>
             ))}
           </div>

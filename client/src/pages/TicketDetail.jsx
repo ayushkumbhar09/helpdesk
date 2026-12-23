@@ -3,7 +3,9 @@ import { Link, useParams } from 'react-router';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import AiPanel from '../components/AiPanel.jsx';
+import { StatusBadge } from '../components/Badges.jsx';
 import { ErrorMessage, Field } from '../components/Feedback.jsx';
+import { Avatar, Person } from '../components/Person.jsx';
 import StatusTrack from '../components/StatusTrack.jsx';
 import { actionLabel, formatDate, PRIORITY, STATUS } from '../labels.js';
 import { useLoad } from '../useLoad.js';
@@ -48,16 +50,22 @@ export default function TicketDetail() {
   return (
     <article>
       <p className="back"><Link to="/tickets">Back to tickets</Link></p>
-      <h1>{title} <span className="muted">#{id}</span></h1>
-      <StatusTrack status={status} />
+      <header className="stub">
+        <p className="stub-number"><span>Ticket</span><strong>#{id}</strong></p>
+        <div className="stub-body">
+          <h1>{title}</h1>
+          <StatusTrack status={status} />
+        </div>
+      </header>
       <ErrorMessage error={error} />
 
       <div className="detail">
         <div>
-          <section className="message">
-            <p className="message-head"><strong>{requester.fullName}</strong> raised this on {formatDate(ticket.data.createdAt)}</p>
-            <p className="body-text">{description}</p>
-          </section>
+          <Message
+            author={requester}
+            head={<><strong>{requester.fullName}</strong> raised this on {formatDate(ticket.data.createdAt)}</>}
+            body={description}
+          />
           {isStaff && !finished && (
             <AiPanel
               ticketId={id}
@@ -71,18 +79,24 @@ export default function TicketDetail() {
           <ErrorMessage error={comments.error} onRetry={comments.reload} />
           {comments.data?.length === 0 && <p className="empty">No replies yet.</p>}
           {comments.data?.map((comment) => (
-            <section key={comment.id} className={comment.internalNote ? 'message note' : 'message'}>
-              <p className="message-head">
-                <strong>{comment.author.fullName}</strong> on {formatDate(comment.createdAt)}
-                {comment.internalNote && <span className="note-label">Internal note, hidden from the user</span>}
-              </p>
-              <p className="body-text">{comment.body}</p>
-            </section>
+            <Message
+              key={comment.id}
+              author={comment.author}
+              kind={comment.internalNote ? 'note' : comment.author.id === requester.id ? '' : 'answer'}
+              head={(
+                <>
+                  <strong>{comment.author.fullName}</strong> on {formatDate(comment.createdAt)}
+                  {comment.internalNote && <span className="note-label">Internal note, hidden from the user</span>}
+                </>
+              )}
+              body={comment.body}
+            />
           ))}
           {!finished && <CommentForm ticketId={id} canWriteNotes={isStaff} onAdded={comments.reload} />}
         </div>
 
-        <aside>
+        <aside className="panel">
+          <StatusBadge status={status} />
           {ticket.data.allowedNextStatuses.length > 0 && (
             <div className="status-actions">
               {ticket.data.allowedNextStatuses.map((next) => (
@@ -124,12 +138,14 @@ export default function TicketDetail() {
           ) : (
             <dl>
               <dt>Assigned to</dt>
-              <dd>{assignee?.fullName ?? 'Nobody yet'}</dd>
+              <dd><Person person={assignee} /></dd>
               <dt>Priority</dt>
               <dd>{PRIORITY[priority]}</dd>
             </dl>
           )}
           <dl>
+            <dt>Raised by</dt>
+            <dd><Person person={requester} /></dd>
             <dt>Category</dt>
             <dd>{category}</dd>
             {ticket.data.resolvedAt && (
@@ -156,6 +172,18 @@ export default function TicketDetail() {
         </aside>
       </div>
     </article>
+  );
+}
+
+function Message({ author, kind = '', head, body }) {
+  return (
+    <section className={`message ${kind}`}>
+      <Avatar name={author.fullName} />
+      <div className="bubble">
+        <p className="message-head">{head}</p>
+        <p className="body-text">{body}</p>
+      </div>
+    </section>
   );
 }
 

@@ -1,18 +1,30 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
+import { PriorityBadge, StatusBadge } from '../components/Badges.jsx';
 import { ErrorMessage, Pager } from '../components/Feedback.jsx';
-import { formatDate, PRIORITY, STATUS } from '../labels.js';
+import { Person } from '../components/Person.jsx';
+import { formatDate, PRIORITY, STATUS, timeAgo } from '../labels.js';
 import { useLoad } from '../useLoad.js';
+
+const STATUS_CHOICES = [['', 'All'], ...Object.entries(STATUS)];
 
 export default function Tickets() {
   const { isStaff } = useAuth();
-  const [filters, setFilters] = useState({ status: '', priority: '', page: 0 });
-  const { data, error, loading, reload } = useLoad(() => api.tickets(filters), [filters]);
+  // The filters live in the address, so a filtered list can be shared and the Back button works.
+  const [params, setParams] = useSearchParams();
+  const status = params.get('status') ?? '';
+  const priority = params.get('priority') ?? '';
+  const page = Number(params.get('page') ?? 0);
+  const { data, error, loading, reload } = useLoad(
+    () => api.tickets({ status, priority, page }),
+    [status, priority, page],
+  );
 
-  const filter = (event) => setFilters({ ...filters, [event.target.name]: event.target.value, page: 0 });
-  const filtered = filters.status || filters.priority;
+  function show(change) {
+    const wanted = { status, priority, page: '', ...change };
+    setParams(Object.fromEntries(Object.entries(wanted).filter(([, value]) => value)));
+  }
 
   return (
     <>
@@ -22,16 +34,16 @@ export default function Tickets() {
       </div>
 
       <div className="filters">
-        <label>
-          Status
-          <select name="status" value={filters.status} onChange={filter}>
-            <option value="">Any</option>
-            {Object.entries(STATUS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
+        <div className="tabs" role="group" aria-label="Status">
+          {STATUS_CHOICES.map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={status === value} onClick={() => show({ status: value })}>
+              {label}
+            </button>
+          ))}
+        </div>
         <label>
           Priority
-          <select name="priority" value={filters.priority} onChange={filter}>
+          <select value={priority} onChange={(event) => show({ priority: event.target.value })}>
             <option value="">Any</option>
             {Object.entries(PRIORITY).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
@@ -41,8 +53,10 @@ export default function Tickets() {
       <ErrorMessage error={error} onRetry={reload} />
       {loading && !data && <p className="page-message">Loading tickets…</p>}
       {data?.items.length === 0 && (
-        <p className="empty">
-          {filtered ? 'No tickets match these filters.' : 'No tickets yet. Raise one when something needs fixing.'}
+        <p className="panel empty">
+          {status || priority
+            ? 'No tickets match these filters.'
+            : 'No tickets yet. Raise one when something needs fixing.'}
         </p>
       )}
       {data?.items.length > 0 && (
@@ -53,7 +67,6 @@ export default function Tickets() {
                 <th scope="col">Ticket</th>
                 <th scope="col">Status</th>
                 <th scope="col">Priority</th>
-                <th scope="col">Category</th>
                 {isStaff && <th scope="col">Raised by</th>}
                 <th scope="col">Assigned to</th>
                 <th scope="col">Updated</th>
@@ -61,24 +74,23 @@ export default function Tickets() {
             </thead>
             <tbody>
               {data.items.map((ticket) => (
-                <tr key={ticket.id} className={`priority-${ticket.priority.toLowerCase()}`}>
+                <tr key={ticket.id}>
                   <td className="ticket-title">
                     <Link to={`/tickets/${ticket.id}`}>{ticket.title}</Link>
-                    <span className="muted">#{ticket.id}</span>
+                    <span className="muted">#{ticket.id} in {ticket.category}</span>
                   </td>
-                  <td><span className={`status status-${ticket.status.toLowerCase()}`}>{STATUS[ticket.status]}</span></td>
-                  <td>{PRIORITY[ticket.priority]}</td>
-                  <td>{ticket.category}</td>
-                  {isStaff && <td className="nowrap">{ticket.requester.fullName}</td>}
-                  <td className="nowrap">{ticket.assignee?.fullName ?? <span className="muted">Nobody yet</span>}</td>
-                  <td className="nowrap">{formatDate(ticket.updatedAt)}</td>
+                  <td><StatusBadge status={ticket.status} /></td>
+                  <td><PriorityBadge priority={ticket.priority} /></td>
+                  {isStaff && <td className="on-wide"><Person person={ticket.requester} /></td>}
+                  <td className="on-wide"><Person person={ticket.assignee} /></td>
+                  <td className="nowrap muted" title={formatDate(ticket.updatedAt)}>{timeAgo(ticket.updatedAt)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-      {data && <Pager page={data.page} totalPages={data.totalPages} onChange={(page) => setFilters({ ...filters, page })} />}
+      {data && <Pager page={data.page} totalPages={data.totalPages} onChange={(next) => show({ page: next })} />}
     </>
   );
 }
